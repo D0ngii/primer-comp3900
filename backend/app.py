@@ -18,10 +18,11 @@ def get_students():
     return: Array of student objects
     """
     # TODO: replace with your implementation. This is a mock response
-    return jsonify([
-        {'course': 'COMP1531', 'id': 1, 'mark': 85, 'name': 'Alice Zhang'},
-        {'course': 'COMP1531', 'id': 2, 'mark': 72, 'name': 'Bob Smith'}
-    ]), 200
+    try:
+        students = db.get_all_students(); 
+        return jsonify(students), 200
+    except Exception as e: 
+        return jsonify({"error": str(e)}), 404
 
 
 @app.route("/students", methods=["POST"])
@@ -35,9 +36,21 @@ def create_student():
     """
 
     # Getting the request body - replace with your implementation
-    student_data = request.json
-
-    pass
+    try: 
+        student_data = request.json
+        name = student_data.get("name")
+        course = student_data.get("course")
+        mark = student_data.get("mark")
+        if not name or not course or mark is None: 
+            return jsonify({"error": "student_data is incomplete"}), 404
+        db.insert_student(name, course, mark)
+        return jsonify({
+            "name": name,
+            "course": course,
+            "mark": mark,
+        }), 200
+    except Exception as e: 
+        return jsonify({"error": str(e)}), 404
 
 
 @app.route("/students/<int:student_id>", methods=["PUT"])
@@ -49,7 +62,21 @@ def update_student(student_id):
     param mark: The mark the student received (from request body)
     return: The updated student if successful
     """
-    pass  # replace with your implementation
+    try: 
+        student_data = request.json 
+        name = student_data.get("name")
+        course = student_data.get("course")
+        mark = student_data.get("mark")
+        if not name or not course or mark is None: 
+            return jsonify({"error": "student_data is incomplete"}), 404
+        db.update_student(student_id, name, course, mark)
+        return jsonify({
+            "name": name,
+            "course": course,
+            "mark": mark,
+        }), 200
+    except Exception as e: 
+        return jsonify({"error": str(e)}), 404
 
 
 @app.route("/students/<int:student_id>", methods=["DELETE"])
@@ -58,8 +85,16 @@ def delete_student(student_id):
     Route to delete student by id
     return: The deleted student
     """
-    pass  # replace with your implementation
+    try:
+        student = db.get_student_by_id(student_id)
 
+        if not student: 
+            return jsonify({"error": "student could not be found"}), 404
+
+        db.delete_student(student_id)
+        return jsonify(student), 200
+    except Exception as e: 
+        return jsonify({"error": str(e)}), 404
 
 @app.route("/stats")
 def get_stats():
@@ -67,8 +102,21 @@ def get_stats():
     Route to show the stats of all student marks 
     return: An object with the stats (count, average, min, max)
     """
-    pass  # replace with your implementation
-
+    try: 
+        students = db.get_all_students() 
+        count = len(students)
+        total_marks = sum(student['mark'] for student in students)
+        min_mark = min(student['mark'] for student in students)
+        max_mark = max(student['mark'] for student in students)
+        return jsonify({
+            'count': count,
+            'average': total_marks/count if count else 0,
+            'min': min_mark,
+            'max': max_mark,
+        }), 200
+        
+    except Exception as e: 
+        return jsonify({"error": str(e)}), 404
 
 @app.route("/")
 def health():
